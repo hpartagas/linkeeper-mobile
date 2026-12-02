@@ -43,10 +43,10 @@ thead .nom{z-index:2;font-size:11px;font-weight:500;color:var(--doux)}
 tbody tr{border-top:1px solid var(--trait)}
 tbody tr.trait{border-top:2px solid var(--trait2)}
 tbody td{text-align:center;padding:7px 2px}
-.np .nom{background:var(--vert)} .vis .nom{color:var(--rouge)}
-.prochaine{background:var(--jaune2)} thead .prochaine{background:var(--jaune)}
-.retenue{background:var(--retenue2)} thead .retenue{background:var(--retenue)}
-.annulee{background:#EEF0F2;color:#9AA5AF} .tard{background:var(--gris)!important}
+/* onglet Club : tableau tout blanc (pas de couleur de membre ni de colonne) */
+thead .prochaine{background:var(--jaune)}
+thead .retenue{background:var(--retenue)}
+.annulee{color:#9AA5AF}
 tfoot td,tfoot th{border-top:2px solid var(--trait2);font-weight:700;padding:7px 2px;text-align:center}
 tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 .case{width:40px;height:34px;border-radius:8px;font-size:15px;font-weight:600;border:1px solid #D9E0E6;background:#fff;color:#B6C0C9}
@@ -88,7 +88,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 4;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 5;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -176,8 +176,7 @@ function pageClub(c) {
       return `<td class="${s.type}${x.tard ? " tard" : ""}">${esc(x.v)}</td>`; }).join("")}</tr>`;
   }).join("");
   const tot = S.map(s => `<td class="${s.type}">${s.type === "annulee" ? "" : P.filter(p => valeur(c, p.id, s.id).v === "1").length}</td>`).join("");
-  $("#page").innerHTML = `<div class="info">Faites glisser le tableau vers la gauche pour les soirées plus anciennes.</div>
-    <div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}</tr></thead>
+  $("#page").innerHTML = `<div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}</tr></thead>
     <tbody>${lignes}</tbody><tfoot><tr><th class="nom">Présents</th>${tot}</tr></tfoot></table></div>${pied(c)}`;
   const d = $("#defile"); const pr = d.querySelector("thead .prochaine, thead .retenue");
   d.scrollLeft = pr ? Math.max(0, pr.offsetLeft - 160 - 46 * 2) : d.scrollWidth;
@@ -192,13 +191,11 @@ function pageVote(c) {
   const cle = c.club_id + ":" + v.dates.map(s => s.id).join(",");
   if (!ORDRE_VOTE || ORDRE_VOTE.cle !== cle) ORDRE_VOTE = { cle, ids: P.slice().sort((a, b) => vide(b) - vide(a)).map(p => p.id) };
   const ordre = ORDRE_VOTE.ids.map(id => P.find(p => p.id === id)).filter(Boolean).concat(P.filter(p => !ORDRE_VOTE.ids.includes(p.id)));
-  const nb = P.filter(vide).length;
   const lignes = ordre.map(p => `<tr class="${vide(p) ? "sans" : ""}"><th class="nom">${esc(p.nom)}</th>${v.dates.map(s => { const x = valeur(c, p.id, s.id);
     const k = { "1": "v1", "?": "vq", "0": "v0" }[x.v] || "";
     return `<td><button type="button" class="case ${k}${x.attente ? " attente" : ""}" data-p="${p.id}" data-s="${s.id}" aria-label="${esc(p.nom)}">${esc(x.v) || "·"}</button></td>`; }).join("")}</tr>`).join("");
   const tot = v.dates.map(s => `<td>${c.data.personnes.filter(p => valeur(c, p.id, s.id).v === "1").length}</td>`).join("");
-  $("#page").innerHTML = `<div class="bandeau"><b>${nb} sans réponse</b> <span style="color:#6B7A88">· en haut, en orange. Touchez une case : 1, ?, 0, vide.</span></div>
-    <div class="defile"><table class="vote"><thead><tr><th class="nom">${esc(v.titre || "Vote")}</th>${v.dates.map(entete).join("")}</tr></thead>
+  $("#page").innerHTML = `<div class="defile"><table class="vote"><thead><tr><th class="nom">${esc(v.titre || "Vote")}</th>${v.dates.map(entete).join("")}</tr></thead>
     <tbody>${lignes}</tbody><tfoot><tr><th class="nom">Oui</th>${tot}</tr></tfoot></table></div>${pied(c)}`;
   document.querySelectorAll(".case").forEach(b => b.onclick = () => noter(c, Number(b.dataset.p), Number(b.dataset.s)));
   $("#deco").onclick = deconnecter;
@@ -223,6 +220,16 @@ async function demarrer() {
   catch (e) { if (lire("session", null)) $("#page").innerHTML = `<div class="vide">${esc(e.message)}<br><br>Vérifiez la connexion Internet, puis rechargez la page.</div>`; }
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && lire("session", null)) charger().then(dessiner).catch(() => {}); });
+// L'icône de l'écran d'accueil peut rouvrir une ancienne copie : on vérifie la version en ligne et on recharge si besoin.
+async function verifierVersion() {
+  try {
+    const t = await (await fetch("./index.html?t=" + Date.now(), { cache: "no-store" })).text();
+    const m = t.match(/const VERSION = (\d+);/);
+    if (m && Number(m[1]) > VERSION) location.replace("./?v=" + m[1]);
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierVersion(); });
+verifierVersion();
 demarrer();
 </script>
 </body>
