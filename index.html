@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<title>Linkeeper Clubs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--fond:#F3F7FA;--carte:#FFFFFF;--texte:#1A2733;--doux:#6B7A88;--trait:#F0F2F4;--trait2:#C9D3DC;--bleu:#0679B0;
+  --jaune:#FFE600;--jaune2:#FFF9C4;--retenue:#FFF6B0;--retenue2:#FFFCE6;--vert:#E3F4E5;--rouge:#C0392B;--orange:#C8650F;--gris:#D9DDE1;--club:#1F4E79}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fond);color:var(--texte);font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--carte);box-shadow:inset 0 -3px 0 var(--club);
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) 10px max(10px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:9px}
+.clubs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.clubs::-webkit-scrollbar{display:none}
+.clubs button{flex-shrink:0;border:none;padding:6px 11px;border-radius:14px;font-size:13px;color:#4A5B6A;background:var(--fond)}
+.clubs button.actif{color:#fff;font-weight:600}
+.onglets{display:grid;grid-template-columns:1fr 1fr;background:var(--fond);border-radius:10px;padding:3px}
+.onglets button{border:none;background:transparent;padding:8px 0;border-radius:8px;font-size:14px;font-weight:600;color:var(--doux)}
+.onglets button.actif{background:#fff;color:var(--bleu);box-shadow:0 1px 3px rgba(20,35,50,.12)}
+main{padding:10px max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(8px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
+.info{font-size:12px;color:var(--doux);padding:0 4px}
+.bandeau{background:#FFF3E6;border:1px solid #F0C98A;border-radius:10px;padding:8px 12px;font-size:13px}
+.defile{overflow-x:auto;border-radius:10px;background:var(--carte)}
+table{border-collapse:collapse;font-size:13px;min-width:100%}
+th,td{white-space:nowrap}
+thead th{padding:5px 3px;font-size:12px;font-weight:700;text-align:center;min-width:46px;background:#fff}
+thead th small{display:block;font-size:10px;font-weight:400;color:#4A5B6A}
+thead th em{display:block;font-size:9px;font-style:normal;font-weight:500;color:#6B5A00}
+.nom{position:sticky;left:0;z-index:1;background:#fff;text-align:left;padding:7px 8px;max-width:150px;overflow:hidden;text-overflow:ellipsis;font-weight:500;box-shadow:1px 0 0 var(--trait2)}
+thead .nom{z-index:2;font-size:11px;font-weight:500;color:var(--doux)}
+tbody tr{border-top:1px solid var(--trait)}
+tbody tr.trait{border-top:2px solid var(--trait2)}
+tbody td{text-align:center;padding:7px 2px}
+.np .nom{background:var(--vert)} .vis .nom{color:var(--rouge)}
+.prochaine{background:var(--jaune2)} thead .prochaine{background:var(--jaune)}
+.retenue{background:var(--retenue2)} thead .retenue{background:var(--retenue)}
+.annulee{background:#EEF0F2;color:#9AA5AF} .tard{background:var(--gris)!important}
+tfoot td,tfoot th{border-top:2px solid var(--trait2);font-weight:700;padding:7px 2px;text-align:center}
+tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
+.case{width:40px;height:34px;border-radius:8px;font-size:15px;font-weight:600;border:1px solid #D9E0E6;background:#fff;color:#B6C0C9}
+.case.v1{border-color:#3FA6DC;background:#DCEEF9;color:#045A84}
+.case.vq{border-color:#B3BDC7;background:#E6EAEE;color:#3E4C59}
+.case.v0{border-color:#A89582;background:#F1E9E1;color:#5C4A38}
+.case.attente{box-shadow:0 0 0 2px #F0C98A}
+.sans .nom{color:var(--orange);font-weight:700}
+.vote td{padding:3px 2px}
+.connexion{max-width:360px;margin:12vh auto 0;background:#fff;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.connexion h1{margin:0;font-size:20px}
+.connexion input{font:inherit;font-size:16px;padding:11px 12px;border:1px solid #D4DBE2;border-radius:8px}
+.connexion button{border:none;background:var(--bleu);color:#fff;font-weight:600;padding:12px;border-radius:8px;font-size:15px}
+.pied{display:flex;justify-content:space-between;font-size:12px;color:var(--doux);padding:4px}
+.pied button{border:none;background:none;color:var(--bleu);padding:0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:#FCE4EC;border:1px solid #F2B8CB;padding:9px 14px;border-radius:8px;font-size:13px;max-width:92vw;z-index:10}
+.vide{background:#fff;border-radius:10px;padding:18px;color:var(--doux);text-align:center}
+</style>
+</head>
+<body>
+<form class="connexion" id="connexion" hidden>
+  <h1>Linkeeper Clubs</h1>
+  <span class="info">Connectez-vous une fois : le téléphone s'en souviendra.</span>
+  <input id="email" type="email" autocomplete="username" placeholder="E-mail" required>
+  <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
+  <button type="submit">Se connecter</button>
+  <span class="info" id="erreur"></span>
+</form>
+<div id="appli" hidden>
+  <header>
+    <nav class="clubs" id="clubs" aria-label="Clubs"></nav>
+    <div class="onglets" role="tablist">
+      <button type="button" id="o-club" class="actif" role="tab">Club</button>
+      <button type="button" id="o-vote" role="tab">Vote en cours</button>
+    </div>
+  </header>
+  <main id="page"></main>
+</div>
+<div id="toast" hidden></div>
+<script>
+"use strict";
+const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
+const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const JOURS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
+let CLUBS = [], ATTENTE = [], CLUB = lire("club", null), ONGLET = lire("onglet", "club");
+
+function toast(m, ms = 3500) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms); }
+
+// ---------------------------------------------------------------- connexion (session gardée sur le téléphone)
+async function auth(corps, type) {
+  const r = await fetch(`${SUPABASE}/auth/v1/token?grant_type=${type}`, { method: "POST", headers: { apikey: CLE, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || "Connexion refusée");
+  const s = { access: j.access_token, refresh: j.refresh_token, expire: Date.now() + (j.expires_in || 3600) * 1000 };
+  ecrire("session", s); return s;
+}
+async function jeton() {
+  let s = lire("session", null);
+  if (!s) throw new Error("non connecté");
+  if (Date.now() > s.expire - 60000) s = await auth({ refresh_token: s.refresh }, "refresh_token");
+  return s.access;
+}
+async function rest(methode, chemin, corps) {
+  const r = await fetch(`${SUPABASE}/rest/v1/${chemin}`, { method: methode,
+    headers: { apikey: CLE, Authorization: "Bearer " + await jeton(), "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: corps === undefined ? undefined : JSON.stringify(corps) });
+  if (r.status === 401) { ecrire("session", null); montrerConnexion(); throw new Error("Session expirée : reconnectez-vous."); }
+  if (!r.ok) throw new Error("Erreur Supabase " + r.status);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+function montrerConnexion() { $("#appli").hidden = true; $("#connexion").hidden = false; }
+$("#connexion").addEventListener("submit", async e => {
+  e.preventDefault(); $("#erreur").textContent = "";
+  try { await auth({ email: $("#email").value.trim(), password: $("#mdp").value }, "password"); demarrer(); }
+  catch (err) { $("#erreur").textContent = err.message === "Invalid login credentials" ? "E-mail ou mot de passe incorrect." : err.message; }
+});
+
+// ---------------------------------------------------------------- données
+async function charger() {
+  [CLUBS, ATTENTE] = await Promise.all([rest("GET", "club_etat?select=*&order=ordre.asc"), rest("GET", "saisies?appliquee=eq.false&select=*&order=id.asc")]);
+  if (!CLUBS.some(c => c.club_id === CLUB)) CLUB = CLUBS.length ? CLUBS[0].club_id : null;
+}
+function valeur(c, pid, sid) {          // la saisie du téléphone, pas encore reprise par le PC, passe devant
+  const a = ATTENTE.filter(s => s.club_id === c.club_id && s.personne_id === pid && s.soiree_id === sid && s.base === c.base).pop();
+  const p = c.data.presences[pid + "-" + sid] || ["", 0];
+  return a ? { v: a.valeur, tard: p[1], attente: true } : { v: p[0], tard: p[1], attente: false };
+}
+function entete(s) {
+  const d = new Date(s.date + "T12:00:00");
+  const lib = s.type === "prochaine" ? "prochaine" : s.type === "retenue" ? "retenue" : s.type === "annulee" ? "annulée" : "";
+  return `<th class="${s.type}"><small>${JOURS[d.getDay()]}</small>${s.date.slice(8, 10)}/${s.date.slice(5, 7)}${s.horaire ? `<small>${esc(s.horaire)}</small>` : ""}${lib ? `<em>${lib}</em>` : ""}</th>`;
+}
+
+// ---------------------------------------------------------------- affichage
+function dessiner() {
+  const c = CLUBS.find(x => x.club_id === CLUB);
+  document.documentElement.style.setProperty("--club", c ? c.couleur || "#1F4E79" : "#1F4E79");
+  $("#clubs").innerHTML = CLUBS.map(x => `<button type="button" data-club="${x.club_id}" class="${x.club_id === CLUB ? "actif" : ""}" style="${x.club_id === CLUB ? "background:" + esc(x.couleur) : ""}">${esc(x.nom)}</button>`).join("");
+  document.querySelectorAll("[data-club]").forEach(b => b.onclick = () => { CLUB = Number(b.dataset.club); ecrire("club", CLUB); dessiner(); });
+  $("#o-club").classList.toggle("actif", ONGLET === "club"); $("#o-vote").classList.toggle("actif", ONGLET === "vote");
+  if (!c) { $("#page").innerHTML = `<div class="vide">Aucune donnée pour l'instant : ouvrez l'application sur le PC et cliquez sur « Synchroniser maintenant ».</div>`; return; }
+  ONGLET === "vote" ? pageVote(c) : pageClub(c);
+  const b = document.querySelector(".clubs .actif"); if (b) b.scrollIntoView({ inline: "center", block: "nearest" });
+}
+function pied(c) {
+  const n = ATTENTE.filter(s => s.club_id === c.club_id).length;
+  return `<div class="pied"><span>Données du PC : ${esc((c.data.maj || "").replace("T", " à ").replace(/(\d{4})-(\d\d)-(\d\d)/, "$3/$2"))}${n ? ` · ${n} case(s) en attente du PC` : ""}</span>
+    <button type="button" id="deco">Se déconnecter</button></div>`;
+}
+function pageClub(c) {
+  const S = c.data.soirees, P = c.data.personnes;
+  let trait = false;
+  const lignes = P.map(p => {
+    let cl = p.statut === "non_payant" ? "np" : p.statut === "visiteur" ? "vis" : "";
+    if (p.sous_trait && !trait) { trait = true; cl += " trait"; }
+    return `<tr class="${cl}"><th class="nom">${esc(p.nom)}</th>${S.map(s => { const x = valeur(c, p.id, s.id);
+      return `<td class="${s.type}${x.tard ? " tard" : ""}">${esc(x.v)}</td>`; }).join("")}</tr>`;
+  }).join("");
+  const tot = S.map(s => `<td class="${s.type}">${s.type === "annulee" ? "" : P.filter(p => valeur(c, p.id, s.id).v === "1").length}</td>`).join("");
+  $("#page").innerHTML = `<div class="info">Faites glisser le tableau vers la gauche pour les soirées plus anciennes.</div>
+    <div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}</tr></thead>
+    <tbody>${lignes}</tbody><tfoot><tr><th class="nom">Présents</th>${tot}</tr></tfoot></table></div>${pied(c)}`;
+  const d = $("#defile"); const pr = d.querySelector("thead .prochaine, thead .retenue");
+  d.scrollLeft = pr ? Math.max(0, pr.offsetLeft - 160 - 46 * 2) : d.scrollWidth;
+  $("#deco").onclick = deconnecter;
+}
+function pageVote(c) {
+  const v = c.data.vote;
+  if (!v || !v.dates.length) { $("#page").innerHTML = `<div class="vide">Pas de vote en cours pour ce club.</div>${pied(c)}`; $("#deco").onclick = deconnecter; return; }
+  const P = c.data.personnes.filter(p => v.votants.includes(p.id));
+  const vide = p => v.dates.every(s => !valeur(c, p.id, s.id).v);
+  const ordre = P.slice().sort((a, b) => vide(b) - vide(a));
+  const nb = P.filter(vide).length;
+  const lignes = ordre.map(p => `<tr class="${vide(p) ? "sans" : ""}"><th class="nom">${esc(p.nom)}</th>${v.dates.map(s => { const x = valeur(c, p.id, s.id);
+    const k = { "1": "v1", "?": "vq", "0": "v0" }[x.v] || "";
+    return `<td><button type="button" class="case ${k}${x.attente ? " attente" : ""}" data-p="${p.id}" data-s="${s.id}" aria-label="${esc(p.nom)}">${esc(x.v) || "·"}</button></td>`; }).join("")}</tr>`).join("");
+  const tot = v.dates.map(s => `<td>${c.data.personnes.filter(p => valeur(c, p.id, s.id).v === "1").length}</td>`).join("");
+  $("#page").innerHTML = `<div class="bandeau"><b>${nb} sans réponse</b> <span style="color:#6B7A88">· en haut, en orange. Touchez une case : 1, ?, 0, vide.</span></div>
+    <div class="defile"><table class="vote"><thead><tr><th class="nom">${esc(v.titre || "Vote")}</th>${v.dates.map(entete).join("")}</tr></thead>
+    <tbody>${lignes}</tbody><tfoot><tr><th class="nom">Oui</th>${tot}</tr></tfoot></table></div>${pied(c)}`;
+  document.querySelectorAll(".case").forEach(b => b.onclick = () => noter(c, Number(b.dataset.p), Number(b.dataset.s)));
+  $("#deco").onclick = deconnecter;
+}
+async function noter(c, pid, sid) {
+  const suivant = { "": "1", "1": "?", "?": "0", "0": "" };
+  const val = suivant[valeur(c, pid, sid).v] ?? "1";
+  const s = { base: c.base, club_id: c.club_id, personne_id: pid, soiree_id: sid, valeur: val };
+  ATTENTE.push(Object.assign({ provisoire: true }, s)); dessiner();
+  try { await rest("POST", "saisies", s); }
+  catch (e) { ATTENTE = ATTENTE.filter(x => x !== s && !(x.provisoire && x.personne_id === pid && x.soiree_id === sid && x.valeur === val)); dessiner(); toast("Non enregistré : " + e.message); }
+}
+function deconnecter() { ecrire("session", null); montrerConnexion(); }
+$("#o-club").onclick = () => { ONGLET = "club"; ecrire("onglet", ONGLET); dessiner(); };
+$("#o-vote").onclick = () => { ONGLET = "vote"; ecrire("onglet", ONGLET); dessiner(); };
+
+async function demarrer() {
+  if (!lire("session", null)) return montrerConnexion();
+  $("#connexion").hidden = true; $("#appli").hidden = false;
+  $("#page").innerHTML = `<div class="vide">Chargement…</div>`;
+  try { await charger(); dessiner(); }
+  catch (e) { if (lire("session", null)) $("#page").innerHTML = `<div class="vide">${esc(e.message)}<br><br>Vérifiez la connexion Internet, puis rechargez la page.</div>`; }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && lire("session", null)) charger().then(dessiner).catch(() => {}); });
+demarrer();
+</script>
+</body>
+</html>
