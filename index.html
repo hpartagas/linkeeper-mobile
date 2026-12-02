@@ -95,7 +95,7 @@ const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const JOURS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
-let CLUBS = [], ATTENTE = [], CLUB = lire("club", null), ONGLET = lire("onglet", "club");
+let ORDRE_VOTE = null, CLUBS = [], ATTENTE = [], CLUB = lire("club", null), ONGLET = lire("onglet", "club");
 
 function toast(m, ms = 3500) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms); }
 
@@ -149,7 +149,7 @@ function dessiner() {
   const c = CLUBS.find(x => x.club_id === CLUB);
   document.documentElement.style.setProperty("--club", c ? c.couleur || "#1F4E79" : "#1F4E79");
   $("#clubs").innerHTML = CLUBS.map(x => `<button type="button" data-club="${x.club_id}" class="${x.club_id === CLUB ? "actif" : ""}" style="${x.club_id === CLUB ? "background:" + esc(x.couleur) : ""}">${esc(x.nom)}</button>`).join("");
-  document.querySelectorAll("[data-club]").forEach(b => b.onclick = () => { CLUB = Number(b.dataset.club); ecrire("club", CLUB); dessiner(); });
+  document.querySelectorAll("[data-club]").forEach(b => b.onclick = () => { ORDRE_VOTE = null; CLUB = Number(b.dataset.club); ecrire("club", CLUB); dessiner(); });
   $("#o-club").classList.toggle("actif", ONGLET === "club"); $("#o-vote").classList.toggle("actif", ONGLET === "vote");
   if (!c) { $("#page").innerHTML = `<div class="vide">Aucune donnée pour l'instant : ouvrez l'application sur le PC et cliquez sur « Synchroniser maintenant ».</div>`; return; }
   ONGLET === "vote" ? pageVote(c) : pageClub(c);
@@ -182,7 +182,10 @@ function pageVote(c) {
   if (!v || !v.dates.length) { $("#page").innerHTML = `<div class="vide">Pas de vote en cours pour ce club.</div>${pied(c)}`; $("#deco").onclick = deconnecter; return; }
   const P = c.data.personnes.filter(p => v.votants.includes(p.id));
   const vide = p => v.dates.every(s => !valeur(c, p.id, s.id).v);
-  const ordre = P.slice().sort((a, b) => vide(b) - vide(a));
+  // ordre figé tant qu'on reste sur ce vote : une ligne saisie reste à sa place au lieu de « sauter » plus bas
+  const cle = c.club_id + ":" + v.dates.map(s => s.id).join(",");
+  if (!ORDRE_VOTE || ORDRE_VOTE.cle !== cle) ORDRE_VOTE = { cle, ids: P.slice().sort((a, b) => vide(b) - vide(a)).map(p => p.id) };
+  const ordre = ORDRE_VOTE.ids.map(id => P.find(p => p.id === id)).filter(Boolean).concat(P.filter(p => !ORDRE_VOTE.ids.includes(p.id)));
   const nb = P.filter(vide).length;
   const lignes = ordre.map(p => `<tr class="${vide(p) ? "sans" : ""}"><th class="nom">${esc(p.nom)}</th>${v.dates.map(s => { const x = valeur(c, p.id, s.id);
     const k = { "1": "v1", "?": "vq", "0": "v0" }[x.v] || "";
@@ -204,7 +207,7 @@ async function noter(c, pid, sid) {
 }
 function deconnecter() { ecrire("session", null); montrerConnexion(); }
 $("#o-club").onclick = () => { ONGLET = "club"; ecrire("onglet", ONGLET); dessiner(); };
-$("#o-vote").onclick = () => { ONGLET = "vote"; ecrire("onglet", ONGLET); dessiner(); };
+$("#o-vote").onclick = () => { ORDRE_VOTE = null; ONGLET = "vote"; ecrire("onglet", ONGLET); dessiner(); };
 
 async function demarrer() {
   if (!lire("session", null)) return montrerConnexion();
