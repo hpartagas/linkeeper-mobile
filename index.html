@@ -36,6 +36,8 @@ main{padding:10px max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-ins
 .sujet-jour{background:#FEF7F3;border:1px solid #F7E6DD;border-radius:10px;padding:8px 12px;font-size:13px;color:#5C4033}
 .sujet-jour div+div{margin-top:3px}
 .bandeau{background:#FFF3E6;border:1px solid #F0C98A;border-radius:10px;padding:8px 12px;font-size:13px}
+/* contraintes alimentaires à droite du tableau, comme sur le PC */
+td.alim,th.alim{color:#7030A0;font-size:11px;font-weight:600;text-align:left;padding:2px 8px;min-width:0;background:#fff;white-space:normal;width:180px;max-width:180px;line-height:1.2}
 .defile{overflow-x:auto;border-radius:10px;background:var(--carte)}
 table{border-collapse:collapse;font-size:13px;min-width:100%}
 th,td{white-space:nowrap}
@@ -117,7 +119,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 14;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 15;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -204,11 +206,11 @@ function pageClub(c) {
     let cl = p.statut === "non_payant" ? "np" : p.statut === "visiteur" ? "vis" : "";
     if (p.sous_trait && !trait) { trait = true; cl += " trait"; }
     return `<tr class="${cl}"><th class="nom">${esc(p.nom)}</th>${S.map(s => { const x = valeur(c, p.id, s.id);
-      return `<td class="${s.type}${x.tard ? " tard" : ""}">${esc(x.v)}</td>`; }).join("")}</tr>`;
+      return `<td class="${s.type}${x.tard ? " tard" : ""}">${esc(x.v)}</td>`; }).join("")}<td class="alim">${esc(p.alim || "")}</td></tr>`;
   }).join("");
   const tot = S.map(s => `<td class="${s.type}">${s.type === "annulee" ? "" : P.filter(p => valeur(c, p.id, s.id).v === "1").length}</td>`).join("");
-  $("#page").innerHTML = `<div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}</tr></thead>
-    <tbody>${lignes}</tbody><tfoot><tr><th class="nom">Présents</th>${tot}</tr></tfoot></table></div>
+  $("#page").innerHTML = `<div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}<th class="alim"></th></tr></thead>
+    <tbody>${lignes}</tbody><tfoot><tr><th class="nom">Présents</th>${tot}<td class="alim"></td></tr></tfoot></table></div>
     ${"sujets" in c.data ? `<div class="sujet-jour">${c.data.sujets.length ? c.data.sujets.map(t => `<div>${esc(t)}</div>`).join("") : "Voter sur le sujet"}</div>` : ""}${pied(c)}`;
   const d = $("#defile"); const pr = d.querySelector("thead .prochaine, thead .retenue");
   d.scrollLeft = pr ? Math.max(0, pr.offsetLeft - 160 - 46 * 2) : d.scrollWidth;
