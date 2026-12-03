@@ -28,7 +28,7 @@ header{position:sticky;top:0;z-index:5;background:var(--carte);box-shadow:inset 
 .clubs::-webkit-scrollbar{display:none}
 .clubs button{flex-shrink:0;border:none;padding:6px 11px;border-radius:14px;font-size:13px;color:#4A5B6A;background:var(--fond)}
 .clubs button.actif{color:#fff;font-weight:600}
-.onglets{display:grid;grid-template-columns:1fr 1fr;background:var(--fond);border-radius:10px;padding:3px}
+.onglets{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--fond);border-radius:10px;padding:3px}
 .onglets button{border:none;background:transparent;padding:8px 0;border-radius:8px;font-size:14px;font-weight:600;color:var(--doux)}
 .onglets button.actif{background:#fff;color:var(--bleu);box-shadow:0 1px 3px rgba(20,35,50,.12)}
 main{padding:10px max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 64px) max(8px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
@@ -65,6 +65,23 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 .pied{display:flex;justify-content:space-between;font-size:12px;color:var(--doux);padding:4px}
 .pied button{border:none;background:none;color:var(--bleu);padding:0}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:#FCE4EC;border:1px solid #F2B8CB;padding:9px 14px;border-radius:8px;font-size:13px;max-width:92vw;z-index:10}
+/* onglet Contacts : cocher puis SMS */
+.contacts{background:#fff;border-radius:10px;overflow:hidden}
+.ct{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--trait);width:100%;border-left:none;border-right:none;border-bottom:none;background:#fff;text-align:left}
+.ct:first-child{border-top:none}
+.ct.trait{border-top:2px solid var(--trait2)}
+.ct.on{background:#EAF4FB}
+.ct .cc{flex-shrink:0;width:22px;height:22px;border-radius:6px;border:2px solid #C9D3DC;background:#fff;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ct.on .cc{border-color:var(--bleu);background:var(--bleu)}
+.ct .qui{flex-grow:1;display:flex;flex-direction:column;min-width:0}
+.ct .qui b{font-weight:500}
+.ct .qui small{font-size:12px;color:var(--doux)}
+.ct.vis .qui b{color:var(--rouge)}
+.ct:disabled{color:#9AA8B5}
+.ct:disabled .cc{opacity:.35}
+.ct:disabled .qui b{color:#9AA8B5}
+.tout{border-bottom:1px solid #E1E8EE;color:#4A5B6A}
+.bouton-sms{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 50px);z-index:6;border:none;padding:14px 0;border-radius:12px;background:var(--bleu);color:#fff;font-weight:600;font-size:16px;box-shadow:0 4px 12px rgba(6,121,176,.35)}
 .vide{background:#fff;border-radius:10px;padding:18px;color:var(--doux);text-align:center}
 </style>
 </head>
@@ -83,6 +100,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
     <div class="onglets" role="tablist">
       <button type="button" id="o-club" class="actif" role="tab">Club</button>
       <button type="button" id="o-vote" role="tab">Vote en cours</button>
+      <button type="button" id="o-contacts" role="tab">Contacts</button>
     </div>
   </header>
   <main id="page"></main>
@@ -91,7 +109,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 8;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 9;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -99,6 +117,7 @@ const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const JOURS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
+let COCHES = new Set();               // onglet Contacts : personnes cochées pour le SMS
 let ORDRE_VOTE = null, CLUBS = [], ATTENTE = [], CLUB = lire("club", null), ONGLET = lire("onglet", "club");
 
 function toast(m, ms = 3500) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms); }
@@ -155,12 +174,13 @@ function dessiner() {
   $("#clubs").innerHTML = CLUBS.map(x => `<button type="button" data-club="${x.club_id}" class="${x.club_id === CLUB ? "actif" : ""}" style="${x.club_id === CLUB ? "background:" + esc(x.couleur) : "background:color-mix(in srgb," + esc(x.couleur || "#1F4E79") + " 16%,#fff);color:color-mix(in srgb," + esc(x.couleur || "#1F4E79") + " 75%,#000)"}">${esc(x.nom)}</button>`).join("");
   document.querySelectorAll("[data-club]").forEach(b => b.onclick = () => { ORDRE_VOTE = null; CLUB = Number(b.dataset.club); ecrire("club", CLUB); dessiner(); });
   $("#o-club").classList.toggle("actif", ONGLET === "club"); $("#o-vote").classList.toggle("actif", ONGLET === "vote");
+  $("#o-contacts").classList.toggle("actif", ONGLET === "contacts");
   if (!c) { $("#page").innerHTML = `<div class="vide">Aucune donnée pour l'instant : ouvrez l'application sur le PC et cliquez sur « Synchroniser maintenant ».</div>`; return; }
   // même club, même onglet : on garde le défilement (horizontal du tableau et vertical de la page) après une saisie
   const vue = c.club_id + ONGLET, d0 = document.querySelector(".defile");
   const garde = dessiner.vue === vue && d0 ? { x: d0.scrollLeft, y: window.scrollY } : null;
   dessiner.vue = vue;
-  ONGLET === "vote" ? pageVote(c) : pageClub(c);
+  ONGLET === "vote" ? pageVote(c) : ONGLET === "contacts" ? pageContacts(c) : pageClub(c);
   if (garde) { const d1 = document.querySelector(".defile"); if (d1) d1.scrollLeft = garde.x; window.scrollTo(0, garde.y); }
   const b = document.querySelector(".clubs .actif"); if (b && !garde) b.scrollIntoView({ inline: "center", block: "nearest" });
 }
@@ -203,6 +223,36 @@ function pageVote(c) {
   document.querySelectorAll(".case").forEach(b => b.onclick = () => noter(c, Number(b.dataset.p), Number(b.dataset.s)));
   $("#deco").onclick = deconnecter;
 }
+// ---------------------------------------------------------------- onglet Contacts : cocher des personnes, puis SMS
+function pageContacts(c) {
+  const P = c.data.personnes.filter(p => p.statut !== "organisateur");
+  const avecNum = P.filter(p => p.mobile);
+  COCHES = new Set([...COCHES].filter(id => avecNum.some(p => p.id === id)));
+  let trait = false;
+  const lignes = P.map(p => {
+    let cl = p.statut === "visiteur" ? " vis" : "";
+    if (p.sous_trait && !trait) { trait = true; cl += " trait"; }
+    const on = COCHES.has(p.id);
+    return `<button type="button" class="ct${cl}${on ? " on" : ""}" data-ct="${p.id}" ${p.mobile ? "" : "disabled"}>
+      <span class="cc">${on ? "✓" : ""}</span><span class="qui"><b>${esc(p.nom)}</b><small>${p.mobile ? esc(p.mobile.replace(/^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1 $2 $3 $4 $5")) : "pas de mobile"}</small></span></button>`;
+  }).join("");
+  const tout = avecNum.length && avecNum.every(p => COCHES.has(p.id));
+  $("#page").innerHTML = `<div class="contacts">
+      ${avecNum.length ? `<button type="button" class="ct tout${tout ? " on" : ""}" id="ct-tout"><span class="cc">${tout ? "✓" : ""}</span><span class="qui">Tout cocher</span></button>` : ""}
+      ${lignes || `<div class="vide">Personne dans ce club.</div>`}</div>
+    ${P.length && !P.some(p => "mobile" in p) ? `<div class="info">Numéros pas encore reçus : sur le PC, cliquez sur « Synchroniser maintenant ».</div>` : ""}
+    ${pied(c)}${COCHES.size ? `<div style="height:64px"></div><button type="button" class="bouton-sms" id="sms">💬 SMS (${COCHES.size})</button>` : ""}`;
+  document.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.ct); COCHES.has(id) ? COCHES.delete(id) : COCHES.add(id); dessiner();
+  });
+  if ($("#ct-tout")) $("#ct-tout").onclick = () => { COCHES = tout ? new Set() : new Set(avecNum.map(p => p.id)); dessiner(); };
+  if ($("#sms")) $("#sms").onclick = () => {
+    const nums = P.filter(p => COCHES.has(p.id)).map(p => p.mobile);
+    // Android : sms:n1,n2 ; iPhone : sms://open?addresses=n1,n2
+    location.href = /iPhone|iPad|iPod/.test(navigator.userAgent) ? "sms://open?addresses=" + nums.join(",") : "sms:" + nums.join(",");
+  };
+  $("#deco").onclick = deconnecter;
+}
 async function noter(c, pid, sid) {
   const suivant = { "": "1", "1": "?", "?": "0", "0": "" };
   const val = suivant[valeur(c, pid, sid).v] ?? "1";
@@ -214,6 +264,7 @@ async function noter(c, pid, sid) {
 function deconnecter() { ecrire("session", null); montrerConnexion(); }
 $("#o-club").onclick = () => { ONGLET = "club"; ecrire("onglet", ONGLET); dessiner(); };
 $("#o-vote").onclick = () => { ORDRE_VOTE = null; ONGLET = "vote"; ecrire("onglet", ONGLET); dessiner(); };
+$("#o-contacts").onclick = () => { ONGLET = "contacts"; ecrire("onglet", ONGLET); dessiner(); };
 
 async function demarrer() {
   if (!lire("session", null)) return montrerConnexion();
