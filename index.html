@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0097D7">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
@@ -48,7 +48,7 @@ tbody td{text-align:center;padding:7px 2px}
 /* onglet Club : tableau tout blanc (pas de couleur de membre ni de colonne) */
 thead .prochaine{background:var(--jaune)}
 thead .retenue{background:var(--retenue)}
-.annulee{color:#9AA5AF}
+.annulee,.fantome{color:#9AA5AF}
 tfoot td,tfoot th{border-top:2px solid var(--trait2);font-weight:700;padding:7px 2px;text-align:center}
 tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 .case{width:40px;height:34px;border-radius:8px;font-size:15px;font-weight:600;border:1px solid #D9E0E6;background:#fff;color:#B6C0C9}
@@ -108,7 +108,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 10;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 11;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -116,7 +116,7 @@ const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const JOURS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
-let COCHES = new Set();               // onglet Contacts : personnes cochées pour le SMS
+let COCHES = new Set(), PRECOCHE = null; // onglet Contacts : personnes cochées pour le SMS
 let ORDRE_VOTE = null, CLUBS = [], ATTENTE = [], CLUB = lire("club", null), ONGLET = lire("onglet", "club");
 
 function toast(m, ms = 3500) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms); }
@@ -226,6 +226,13 @@ function pageVote(c) {
 function pageContacts(c) {
   const P = c.data.personnes.filter(p => p.statut !== "organisateur");
   const avecNum = P.filter(p => p.mobile);
+  // soirée fixée : les inscrits (1) et les peut-être (?) sont cochés d'office, une fois ; on peut ensuite décocher
+  const fixee = c.data.soirees.find(s => s.type === "prochaine");
+  const cle = c.club_id + ":" + (fixee ? fixee.id : "");
+  if (PRECOCHE !== cle) {
+    PRECOCHE = cle;
+    COCHES = fixee ? new Set(avecNum.filter(p => ["1", "?"].includes(valeur(c, p.id, fixee.id).v)).map(p => p.id)) : new Set();
+  }
   COCHES = new Set([...COCHES].filter(id => avecNum.some(p => p.id === id)));
   let trait = false;
   const lignes = P.map(p => {
