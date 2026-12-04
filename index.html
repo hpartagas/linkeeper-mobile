@@ -81,6 +81,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 .ct .qui b{font-weight:500}
 .ct .qui small{font-size:12px;color:var(--doux)}
 .ct.vis .qui b{color:var(--rouge)}
+td.gras{font-weight:800}
 .ct.av,tr.av>td,tr.av>th,tr.av .case{background-color:#DDF0FB}
 .ct:disabled{color:#9AA8B5}
 .ct:disabled .cc{opacity:.35}
@@ -120,7 +121,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 18;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 19;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -169,8 +170,8 @@ async function charger() {
 }
 function valeur(c, pid, sid) {          // la saisie du téléphone, pas encore reprise par le PC, passe devant
   const a = ATTENTE.filter(s => s.club_id === c.club_id && s.personne_id === pid && s.soiree_id === sid && s.base === c.base).pop();
-  const p = c.data.presences[pid + "-" + sid] || ["", 0];
-  return a ? { v: a.valeur, tard: p[1], attente: true } : { v: p[0], tard: p[1], attente: false };
+  const p = c.data.presences[pid + "-" + sid] || ["", 0, 0];
+  return a ? { v: a.valeur, tard: p[1], gras: p[2], attente: true } : { v: p[0], tard: p[1], gras: p[2], attente: false };
 }
 function entete(s) {
   const d = new Date(s.date + "T12:00:00");
@@ -207,7 +208,7 @@ function pageClub(c) {
     let cl = p.statut === "non_payant" ? "np" : p.statut === "visiteur" ? "vis" : p.statut === "ancien_visiteur" ? "av" : "";
     if (p.sous_trait && !trait) { trait = true; cl += " trait"; }
     return `<tr class="${cl}"><th class="nom">${esc(p.nom)}</th>${S.map(s => { const x = valeur(c, p.id, s.id);
-      return `<td class="${s.type}${x.tard ? " tard" : ""}">${esc(x.v)}</td>`; }).join("")}<td class="alim">${esc(p.alim || "")}</td></tr>`;
+      return `<td class="${s.type}${x.tard ? " tard" : ""}${x.gras ? " gras" : ""}">${esc(x.v)}</td>`; }).join("")}<td class="alim">${esc(p.alim || "")}</td></tr>`;
   }).join("");
   const tot = S.map(s => `<td class="${s.type}">${s.type === "annulee" ? "" : P.filter(p => valeur(c, p.id, s.id).v === "1").length}</td>`).join("");
   $("#page").innerHTML = `<div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}<th class="alim"></th></tr></thead>
