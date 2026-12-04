@@ -81,6 +81,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 .ct .qui b{font-weight:500}
 .ct .qui small{font-size:12px;color:var(--doux)}
 .ct.vis .qui b{color:var(--rouge)}
+.ct.av,tr.av>td,tr.av>th{background-color:#DDF0FB}
 .ct:disabled{color:#9AA8B5}
 .ct:disabled .cc{opacity:.35}
 .ct:disabled .qui b{color:#9AA8B5}
@@ -119,7 +120,7 @@ tfoot .nom{font-size:12px;color:var(--doux);font-weight:500}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 16;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 17;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -203,7 +204,7 @@ function pageClub(c) {
   const S = c.data.soirees, P = c.data.personnes;
   let trait = false;
   const lignes = P.map(p => {
-    let cl = p.statut === "non_payant" ? "np" : p.statut === "visiteur" ? "vis" : "";
+    let cl = p.statut === "non_payant" ? "np" : p.statut === "visiteur" ? "vis" : p.statut === "ancien_visiteur" ? "av" : "";
     if (p.sous_trait && !trait) { trait = true; cl += " trait"; }
     return `<tr class="${cl}"><th class="nom">${esc(p.nom)}</th>${S.map(s => { const x = valeur(c, p.id, s.id);
       return `<td class="${s.type}${x.tard ? " tard" : ""}">${esc(x.v)}</td>`; }).join("")}<td class="alim">${esc(p.alim || "")}</td></tr>`;
@@ -260,7 +261,7 @@ function pageContacts(c) {
   COCHES = new Set([...COCHES].filter(id => avecNum.some(p => p.id === id)));
   let trait = false;
   const lignes = P.map(p => {
-    let cl = p.statut === "visiteur" ? " vis" : "";
+    let cl = p.statut === "visiteur" ? " vis" : p.statut === "ancien_visiteur" ? " av" : "";
     if (p.sous_trait && !trait) { trait = true; cl += " trait"; }
     const on = COCHES.has(p.id);
     return `<button type="button" class="ct${cl}${on ? " on" : ""}" data-ct="${p.id}" ${p.mobile ? "" : "disabled"}>
