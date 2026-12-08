@@ -9,8 +9,8 @@
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Clubs">
-<title>Linkeeper Clubs</title>
+<meta name="apple-mobile-web-app-title" content="Mes clubs">
+<title>Mes clubs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -99,7 +99,7 @@ td.gras{font-weight:700}
 </head>
 <body>
 <form class="connexion" id="connexion" hidden>
-  <h1>Linkeeper Clubs</h1>
+  <h1>Mes clubs</h1>
   <span class="info">Connectez-vous une fois : le téléphone s'en souviendra.</span>
   <input id="email" type="email" autocomplete="username" placeholder="E-mail" required>
   <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
@@ -121,7 +121,7 @@ td.gras{font-weight:700}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 20;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 21;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);

@@ -1,6 +1,6 @@
 {
-  "name": "Linkeeper Clubs",
-  "short_name": "Clubs",
+  "name": "Mes clubs",
+  "short_name": "Mes clubs",
   "start_url": "./index.html?appli=8",
   "scope": "./",
   "display": "fullscreen",
