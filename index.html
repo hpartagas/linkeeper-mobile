@@ -41,6 +41,7 @@ td.alim,th.alim{color:#7030A0;font-size:11px;font-weight:600;text-align:left;pad
 .defile{overflow-x:auto;border-radius:10px;background:var(--carte)}
 table{border-collapse:collapse;font-size:13px;min-width:100%}
 th,td{white-space:nowrap}
+.txt{width:0;min-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}   /* texte libre : la colonne garde sa largeur */
 thead th{padding:5px 3px;font-size:12px;font-weight:700;text-align:center;min-width:46px;background:#fff}
 thead th small{display:block;font-size:10px;font-weight:400;color:#4A5B6A}
 thead th em{display:block;font-size:9px;font-style:normal;font-weight:500;color:#6B5A00}
@@ -121,7 +122,7 @@ td.gras{font-weight:700}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 21;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 22;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -208,7 +209,7 @@ function pageClub(c) {
     let cl = p.statut === "non_payant" ? "np" : p.statut === "visiteur" ? "vis" : p.statut === "ancien_visiteur" ? "av" : "";
     if (p.sous_trait && !trait) { trait = true; cl += " trait"; }
     return `<tr class="${cl}"><th class="nom">${esc(p.nom)}</th>${S.map(s => { const x = valeur(c, p.id, s.id);
-      return `<td class="${s.type}${x.tard ? " tard" : ""}${x.gras ? " gras" : ""}">${esc(x.v)}</td>`; }).join("")}<td class="alim">${esc(p.alim || "")}</td></tr>`;
+      return `<td class="${s.type}${x.tard ? " tard" : ""}${x.gras ? " gras" : ""}">${x.v && !["1", "0", "?", "½"].includes(String(x.v)) ? `<div class="txt">${esc(x.v)}</div>` : esc(x.v)}</td>`; }).join("")}<td class="alim">${esc(p.alim || "")}</td></tr>`;
   }).join("");
   const tot = S.map(s => `<td class="${s.type}">${s.type === "annulee" ? "" : P.filter(p => valeur(c, p.id, s.id).v === "1").length}</td>`).join("");
   $("#page").innerHTML = `<div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}<th class="alim"></th></tr></thead>
