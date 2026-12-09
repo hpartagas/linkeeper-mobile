@@ -41,6 +41,10 @@ td.alim,th.alim{color:#7030A0;font-size:11px;font-weight:600;text-align:left;pad
 .defile{overflow-x:auto;border-radius:10px;background:var(--carte)}
 table{border-collapse:collapse;font-size:13px;min-width:100%}
 th,td{white-space:nowrap}
+.mode-saisie{margin:6px 0;padding:6px 10px;border-radius:8px;background:#FFF6B0;color:#5A4A00;font-size:12px;font-weight:600}
+td.ed{outline:1px dashed #9FB3C4;outline-offset:-3px;cursor:pointer}
+td.attente{color:#B4570D}
+#o-club{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .txt{width:0;min-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}   /* texte libre : la colonne garde sa largeur */
 thead th{padding:5px 3px;font-size:12px;font-weight:700;text-align:center;min-width:46px;background:#fff}
 thead th small{display:block;font-size:10px;font-weight:400;color:#4A5B6A}
@@ -122,7 +126,7 @@ td.gras{font-weight:700}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 22;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 23;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -209,14 +213,15 @@ function pageClub(c) {
     let cl = p.statut === "non_payant" ? "np" : p.statut === "visiteur" ? "vis" : p.statut === "ancien_visiteur" ? "av" : "";
     if (p.sous_trait && !trait) { trait = true; cl += " trait"; }
     return `<tr class="${cl}"><th class="nom">${esc(p.nom)}</th>${S.map(s => { const x = valeur(c, p.id, s.id);
-      return `<td class="${s.type}${x.tard ? " tard" : ""}${x.gras ? " gras" : ""}">${x.v && !["1", "0", "?", "½"].includes(String(x.v)) ? `<div class="txt">${esc(x.v)}</div>` : esc(x.v)}</td>`; }).join("")}<td class="alim">${esc(p.alim || "")}</td></tr>`;
+      return `<td class="${s.type}${x.tard ? " tard" : ""}${x.gras ? " gras" : ""}${EDITION ? " ed" : ""}${x.attente ? " attente" : ""}"${EDITION ? ` data-p="${p.id}" data-s="${s.id}"` : ""}>${x.v && !["1", "0", "?", "½"].includes(String(x.v)) ? `<div class="txt">${esc(x.v)}</div>` : esc(x.v)}</td>`; }).join("")}<td class="alim">${esc(p.alim || "")}</td></tr>`;
   }).join("");
   const tot = S.map(s => `<td class="${s.type}">${s.type === "annulee" ? "" : P.filter(p => valeur(c, p.id, s.id).v === "1").length}</td>`).join("");
-  $("#page").innerHTML = `<div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}<th class="alim"></th></tr></thead>
+  $("#page").innerHTML = `${EDITION ? `<div class="mode-saisie">✎ Saisie : touchez une case (1 → ? → 0 → vide). Appui long sur « Club » pour arrêter.</div>` : ""}<div class="defile" id="defile"><table><thead><tr><th class="nom"></th>${S.map(entete).join("")}<th class="alim"></th></tr></thead>
     <tbody>${lignes}</tbody><tfoot><tr><th class="nom">Présents</th>${tot}<td class="alim"></td></tr></tfoot></table></div>
     ${"sujets" in c.data ? `<div class="sujet-jour">${c.data.sujets.length ? c.data.sujets.map(t => `<div>${esc(t)}</div>`).join("") : "Voter sur le sujet"}</div>` : ""}${pied(c)}`;
   const d = $("#defile"); const pr = d.querySelector("thead .prochaine, thead .retenue");
   d.scrollLeft = pr ? Math.max(0, pr.offsetLeft - 160 - 46 * 2) : d.scrollWidth;
+  if (EDITION) d.querySelectorAll("td[data-p]").forEach(td => td.onclick = () => noter(c, Number(td.dataset.p), Number(td.dataset.s)));
   $("#deco").onclick = deconnecter;
 }
 function pageSujets(c) {
@@ -295,10 +300,25 @@ async function noter(c, pid, sid) {
   catch (e) { ATTENTE = ATTENTE.filter(x => x !== s && !(x.provisoire && x.personne_id === pid && x.soiree_id === sid && x.valeur === val)); dessiner(); toast("Non enregistré : " + e.message); }
 }
 function deconnecter() { ecrire("session", null); montrerConnexion(); }
-$("#o-club").onclick = () => { ONGLET = "club"; ecrire("onglet", ONGLET); dessiner(); };
-$("#o-vote").onclick = () => { ORDRE_VOTE = null; ONGLET = "vote"; ecrire("onglet", ONGLET); dessiner(); };
-$("#o-contacts").onclick = () => { ONGLET = "contacts"; ecrire("onglet", ONGLET); dessiner(); };
-$("#o-sujets").onclick = () => { ONGLET = "sujets"; ecrire("onglet", ONGLET); dessiner(); };
+// appui long sur « Club » : on peut écrire dans les cases du tableau ; un autre appui long (ou toute autre touche du bandeau) arrête
+let EDITION = false, APPUI = null, APPUI_LONG = false;
+const finEdition = () => { EDITION = false; $("#o-club").textContent = "Club"; };
+$("#o-club").addEventListener("pointerdown", () => {
+  APPUI_LONG = false; clearTimeout(APPUI);
+  APPUI = setTimeout(() => {
+    APPUI_LONG = true; EDITION = !EDITION; $("#o-club").textContent = EDITION ? "✎ Club" : "Club";
+    if (navigator.vibrate) navigator.vibrate(30);
+    ONGLET = "club"; ecrire("onglet", ONGLET); dessiner.vue = null; dessiner();
+    toast(EDITION ? "Saisie activée : touchez les cases." : "Saisie arrêtée.");
+  }, 600);
+});
+["pointerup", "pointerleave", "pointercancel"].forEach(t => $("#o-club").addEventListener(t, () => clearTimeout(APPUI)));
+$("#o-club").addEventListener("contextmenu", e => e.preventDefault());
+$("#o-club").onclick = () => { if (APPUI_LONG) { APPUI_LONG = false; return; } ONGLET = "club"; ecrire("onglet", ONGLET); dessiner(); };
+$("#clubs").addEventListener("click", () => { if (EDITION) finEdition(); }, true);
+$("#o-vote").onclick = () => { finEdition(); ORDRE_VOTE = null; ONGLET = "vote"; ecrire("onglet", ONGLET); dessiner(); };
+$("#o-contacts").onclick = () => { finEdition(); ONGLET = "contacts"; ecrire("onglet", ONGLET); dessiner(); };
+$("#o-sujets").onclick = () => { finEdition(); ONGLET = "sujets"; ecrire("onglet", ONGLET); dessiner(); };
 
 async function demarrer() {
   if (!lire("session", null)) return montrerConnexion();
