@@ -126,7 +126,7 @@ td.gras{font-weight:700}
 <div id="toast" hidden></div>
 <script>
 "use strict";
-const VERSION = 23;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
+const VERSION = 24;                     // affichée en bas : permet de vérifier que le téléphone a la dernière version
 const SUPABASE = "https://rvzywutlrtkycsmzizpp.supabase.co";
 const CLE = "sb_publishable_gMDJefHTo34h_h-iXxdkDw_UkflUaKx";
 const $ = s => document.querySelector(s);
@@ -225,7 +225,7 @@ function pageClub(c) {
   $("#deco").onclick = deconnecter;
 }
 function pageSujets(c) {
-  const S = c.data.sujets || [], A = c.data.sujets_avance;
+  const S = c.data.sujets || [], A = c.data.sujets_avance, V = c.data.sujets_vote || [];
   const pr = c.data.soirees.find(s => s.type === "prochaine");
   const jour = pr ? ` · ${JOURS[new Date(pr.date + "T12:00").getDay()]} ${pr.date.slice(8, 10)}/${pr.date.slice(5, 7)}` : "";
   const avance = A === undefined ? `<div class="it"><small>Synchronisez le PC pour voir les sujets d'avance.</small></div>`
@@ -233,6 +233,7 @@ function pageSujets(c) {
     : `<div class="it"><small>Aucun sujet d'avance</small></div>`;
   $("#page").innerHTML = `<div class="carte-s"><span class="lab">${S.length > 1 ? "Sujets du jour" : "Sujet du jour"}${jour}</span>
       ${S.length ? S.map(t => `<span class="titre">${esc(t)}</span>`).join("") : `<span class="titre" style="color:var(--doux);font-weight:500">Voter sur le sujet</span>`}</div>
+    ${V.length ? `<div class="carte-s"><span class="lab">Sujets à voter</span>${V.map(x => `<div class="it"><span>${esc(x.titre)}</span>${x.votes ? `<small>${x.votes} vote${x.votes > 1 ? "s" : ""}</small>` : ""}</div>`).join("")}</div>` : ""}
     <div class="carte-s"><span class="lab">Sujets d'avance</span>${avance}</div>${pied(c)}`;
   $("#deco").onclick = deconnecter;
 }
